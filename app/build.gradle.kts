@@ -10,8 +10,8 @@ android {
         applicationId = "com.retrooyun.baslatici"
         minSdk = 24
         targetSdk = 36
-        versionCode = 4
-        versionName = "0.8.1"
+        versionCode = 5
+        versionName = "0.9"
         ndk { abiFilters += listOf("arm64-v8a") }
     }
 

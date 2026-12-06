@@ -48,6 +48,8 @@ public class GameActivity extends Activity implements SurfaceHolder.Callback {
     private boolean dialogOpen = false;
 
     private String kind;
+    private volatile boolean soundOn = true;
+    private TextView soundBtn;
     private String path;
 
     // bluetooth / usb kumanda durumu
@@ -156,6 +158,31 @@ public class GameActivity extends Activity implements SurfaceHolder.Callback {
         overlay.setOnBackLong(this::onBackPressed);
         root.addView(overlay, new FrameLayout.LayoutParams(-1, -1));
 
+        soundOn = st.getb("sound", true);
+        float den = getResources().getDisplayMetrics().density;
+        soundBtn = new TextView(this);
+        soundBtn.setGravity(Gravity.CENTER);
+        soundBtn.setTextSize(20);
+        soundBtn.setTextColor(Color.WHITE);
+        android.graphics.drawable.GradientDrawable sg = new android.graphics.drawable.GradientDrawable();
+        sg.setShape(android.graphics.drawable.GradientDrawable.OVAL);
+        sg.setColor(0x88000000);
+        sg.setStroke((int) (2 * den), 0xAAFFFFFF);
+        soundBtn.setBackground(sg);
+        refreshSoundBtn();
+        soundBtn.setOnClickListener(v -> {
+            soundOn = !soundOn;
+            Settings fresh = Settings.load(this);
+            fresh.setb("sound", soundOn);
+            fresh.save();
+            refreshSoundBtn();
+        });
+        FrameLayout.LayoutParams slp = new FrameLayout.LayoutParams((int) (44 * den), (int) (44 * den),
+                Gravity.TOP | Gravity.END);
+        slp.topMargin = (int) (12 * den);
+        slp.rightMargin = (int) (16 * den);
+        root.addView(soundBtn, slp);
+
         loading = new TextView(this);
         loading.setText("Yükleniyor…");
         loading.setTextColor(Color.WHITE);
@@ -168,6 +195,10 @@ public class GameActivity extends Activity implements SurfaceHolder.Callback {
 
         loop = new Thread(this::runLoop, "retro-loop");
         loop.start();
+    }
+
+    private void refreshSoundBtn() {
+        if (soundBtn != null) soundBtn.setText(soundOn ? "🔊" : "🔇");
     }
 
     @SuppressWarnings("deprecation")
@@ -434,7 +465,7 @@ public class GameActivity extends Activity implements SurfaceHolder.Callback {
                 if (audio != null) {
                     int n;
                     while ((n = Native.takeAudio(abuf)) > 0)
-                        audio.write(abuf, 0, n * 2, AudioTrack.WRITE_NON_BLOCKING);
+                        if (soundOn) audio.write(abuf, 0, n * 2, AudioTrack.WRITE_NON_BLOCKING);
                 }
 
                 int w = Native.width(), h = Native.height();

@@ -201,7 +201,7 @@ public class SettingsActivity extends Activity {
             else
                 choiceRow(t, Actions.kindName(k) + " düzeni",
                         new String[]{"Tek çubuk: ileri/geri + dön (sağ el serbest)", "İki çubuk: sol yürü, sağ dön"},
-                        new String[]{"single", "twin"}, "scheme." + k, "single");
+                        new String[]{"single", "twin"}, "scheme." + k, "twin");
         }
         seekRow(t, "Hareket hassasiyeti", "sens.move", 40, 200, 100);
         seekRow(t, "Dönüş / bakış hassasiyeti", "sens.turn", 40, 250, 100);

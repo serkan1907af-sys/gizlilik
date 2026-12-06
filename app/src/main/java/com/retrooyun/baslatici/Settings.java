@@ -33,6 +33,13 @@ final class Settings {
             } catch (Exception ignored) {
             }
         }
+        // Surum 0.9: Doom dahil tum oyunlar Quake gibi "iki cubuk" duzenine gecti; eski secimler bir kez sifirlanir.
+        if (!s.getb("scheme.v2", false)) {
+            for (String k : new ArrayList<>(s.p.stringPropertyNames()))
+                if (k.startsWith("scheme.")) s.p.remove(k);
+            s.setb("scheme.v2", true);
+            s.save();
+        }
         return s;
     }
 
@@ -80,9 +87,9 @@ final class Settings {
         p.setProperty(k, v);
     }
 
-    /** Doom varsayilan: tek cubuk. Quake varsayilan: iki cubuk. */
+    /** Tum oyunlarda varsayilan: iki cubuk (sol yuru, sag bak / don), Quake ile ayni. */
     boolean twin(String kind) {
-        return "twin".equals(gets("scheme." + kind, Actions.quake(kind) ? "twin" : "single"));
+        return "twin".equals(gets("scheme." + kind, "twin"));
     }
 
     // ---- yerlesim ----

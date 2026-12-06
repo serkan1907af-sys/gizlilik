@@ -140,6 +140,15 @@ public class MainActivity extends Activity {
         content.addView(button("⚙  Ayarlar: tuşlar, dokunmatik, düzen", false,
                 v -> startActivity(new Intent(this, SettingsActivity.class))));
 
+        final Settings snd = Settings.load(this);
+        final boolean soundOn = snd.getb("sound", true);
+        content.addView(button(soundOn ? "🔊  Ses: Açık (kapatmak için dokun)" : "🔇  Ses: Kapalı (açmak için dokun)", false,
+                v -> {
+                    snd.setb("sound", !soundOn);
+                    snd.save();
+                    render();
+                }));
+
         content.addView(button("?  Oyun dosyalarını nereden alırım?", false, v -> showFilesHelp()));
         if (Pro.has(this)) {
             content.addView(text("★  Retro Oyun Pro etkin", 14, ACCENT, true));
