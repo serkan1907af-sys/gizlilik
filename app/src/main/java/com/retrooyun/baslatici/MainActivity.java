@@ -31,7 +31,7 @@ import java.util.Locale;
 
 /** Ana ekran: oyun listesi, dosya ekleme. */
 public class MainActivity extends Activity {
-    private static final int REQ_WAD = 1, REQ_QUAKE = 2;
+    private static final int REQ_WAD = 1, REQ_QUAKE = 2, REQ_QUAKE2 = 3, REQ_WOLF = 4;
     private static final int BG = 0xFF121214, CARD = 0xFF1E1E22, ACCENT = 0xFFE53935, TEXT = 0xFFEDEDED, DIM = 0xFF9A9AA2;
 
     private final Handler ui = new Handler(Looper.getMainLooper());
@@ -136,7 +136,7 @@ public class MainActivity extends Activity {
     private void render() {
         content.removeAllViews();
         content.addView(text("RETRO OYUN", 28, ACCENT, true));
-        content.addView(text("Doom ve Quake, tek uygulamada", 15, DIM, false));
+        content.addView(text("Doom, Quake ve klasik FPS oyunları, tek uygulamada", 15, DIM, false));
         content.addView(button("⚙  Ayarlar: tuşlar, dokunmatik, düzen", false,
                 v -> startActivity(new Intent(this, SettingsActivity.class))));
 
@@ -213,6 +213,42 @@ public class MainActivity extends Activity {
         h2.setPadding(0, dp(10), 0, 0);
         quake.addView(h2);
 
+        // ---- QUAKE 2 ----
+        LinearLayout quake2 = section(Pro.has(this) ? "QUAKE 2" : "QUAKE 2   🔒 Pro");
+        if (!Pro.has(this)) {
+            Button q2 = button("▶  Quake 2 (Pro)", false, v -> Pro.check(this, "Quake 2"));
+            q2.setAlpha(0.45f);
+            quake2.addView(q2);
+        } else if (Games.quake2Installed(this)) {
+            quake2.addView(button("▶  Quake 2'yi oyna", true,
+                    v -> play(Games.KIND_QUAKE2, Games.quake2Pak0(this).getPath())));
+            quake2.addView(button("Dosyaları yeniden seç", false, v -> pickQuake2()));
+        } else {
+            quake2.addView(button("＋  Quake 2 klasörünü seç (baseq2)", true, v -> pickQuake2()));
+        }
+        TextView h3 = text("Quake 2'nin kendi dosyaları (içinde pak0.pak olan 'baseq2' klasörü) gerekir. "
+                + "Steam/GOG'daki kopyanı telefona atıp klasörü seçmen yeterli.", 12.5f, DIM, false);
+        h3.setPadding(0, dp(10), 0, 0);
+        quake2.addView(h3);
+
+        // ---- WOLFENSTEIN 3D ----
+        LinearLayout wolf = section(Pro.has(this) ? "WOLFENSTEIN 3D" : "WOLFENSTEIN 3D   🔒 Pro");
+        if (!Pro.has(this)) {
+            Button wb = button("▶  Wolfenstein 3D (Pro)", false, v -> Pro.check(this, "Wolfenstein 3D"));
+            wb.setAlpha(0.45f);
+            wolf.addView(wb);
+        } else if (Games.wolfMain(this) != null) {
+            wolf.addView(button("▶  Wolfenstein 3D'yi oyna", true,
+                    v -> play(Games.KIND_WOLF, Games.wolfMain(this).getPath())));
+            wolf.addView(button("Dosyaları yeniden seç", false, v -> pickWolf()));
+        } else {
+            wolf.addView(button("＋  Wolfenstein 3D klasörünü seç", true, v -> pickWolf()));
+        }
+        TextView h4 = text("Oyunun kendi dosyaları gerekir (VSWAP.WL6, MAPHEAD.WL6 gibi; shareware sürüm WL1 de olur). "
+                + "Steam/GOG'daki klasörü seçmen yeterli.", 12.5f, DIM, false);
+        h4.setPadding(0, dp(10), 0, 0);
+        wolf.addView(h4);
+
         // ---- durum / bilgi ----
         status.setPadding(0, dp(16), 0, 0);
         if (status.getParent() != null) ((LinearLayout) status.getParent()).removeView(status);
@@ -263,7 +299,9 @@ public class MainActivity extends Activity {
 
     private void play(String kind, String path) {
         if (!Games.KIND_DOOM.equals(kind)
-                && !Pro.check(this, Games.KIND_QUAKE.equals(kind) ? "Quake 1" : "Heretic ve Hexen")) return;
+                && !Pro.check(this, Games.KIND_QUAKE.equals(kind) ? "Quake 1"
+                : Games.KIND_QUAKE2.equals(kind) ? "Quake 2"
+                : Games.KIND_WOLF.equals(kind) ? "Wolfenstein 3D" : "Heretic ve Hexen")) return;
         if (!ready || busy) {
             setStatus("Bir saniye, hazırlık sürüyor…");
             return;
@@ -288,6 +326,16 @@ public class MainActivity extends Activity {
         startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE), REQ_QUAKE);
     }
 
+    private void pickQuake2() {
+        if (busy) return;
+        startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE), REQ_QUAKE2);
+    }
+
+    private void pickWolf() {
+        if (busy) return;
+        startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE), REQ_WOLF);
+    }
+
     @Override
     @SuppressWarnings("deprecation")
     protected void onActivityResult(int req, int res, Intent data) {
@@ -296,6 +344,8 @@ public class MainActivity extends Activity {
         Uri uri = data.getData();
         if (req == REQ_WAD) importWad(uri);
         else if (req == REQ_QUAKE) importQuake(uri);
+        else if (req == REQ_QUAKE2) importQuake2(uri);
+        else if (req == REQ_WOLF) importWolf(uri);
     }
 
     private String displayName(Uri uri) {
@@ -420,5 +470,84 @@ public class MainActivity extends Activity {
                 setStatus(r);
             });
         }, "import-quake").start();
+    }
+
+    private void importQuake2(Uri tree) {
+        busy = true;
+        setStatus("Quake 2 klasörü okunuyor…");
+        new Thread(() -> {
+            String result;
+            try {
+                String parent = DocumentsContract.getTreeDocumentId(tree);
+                List<Child> kids = listChildren(tree, parent);
+                for (Child k : kids) {
+                    if (k.dir && k.name.equalsIgnoreCase("baseq2")) {
+                        kids = listChildren(tree, k.id);
+                        break;
+                    }
+                }
+                File outDir = Games.quake2Dir(this);
+                outDir.mkdirs();
+                boolean pak0 = false;
+                int count = 0;
+                for (Child k : kids) {
+                    String low = k.name.toLowerCase(Locale.ROOT);
+                    if (k.dir || !low.endsWith(".pak")) continue;
+                    Uri doc = DocumentsContract.buildDocumentUriUsingTree(tree, k.id);
+                    try (InputStream in = getContentResolver().openInputStream(doc)) {
+                        progressCopy(in, new File(outDir, safeName(low)), k.name);
+                    }
+                    count++;
+                    if (low.equals("pak0.pak")) pak0 = true;
+                }
+                if (pak0) result = "Quake 2 hazır (" + count + " dosya kopyalandı).";
+                else result = "pak0.pak bulunamadı. İçinde pak0.pak olan 'baseq2' klasörünü seçmelisin.";
+            } catch (Exception e) {
+                result = "Kopyalama başarısız: " + e.getMessage();
+            }
+            final String r = result;
+            ui.post(() -> {
+                busy = false;
+                render();
+                setStatus(r);
+            });
+        }, "import-quake2").start();
+    }
+
+    private void importWolf(Uri tree) {
+        busy = true;
+        setStatus("Wolfenstein 3D klasörü okunuyor…");
+        new Thread(() -> {
+            String result;
+            try {
+                String parent = DocumentsContract.getTreeDocumentId(tree);
+                List<Child> kids = listChildren(tree, parent);
+                File outDir = Games.wolfDir(this);
+                outDir.mkdirs();
+                int count = 0;
+                for (Child k : kids) {
+                    String low = k.name.toLowerCase(Locale.ROOT);
+                    if (k.dir) continue;
+                    boolean ok = false;
+                    for (String ext : Games.WOLF_EXT) if (low.endsWith("." + ext)) ok = true;
+                    if (!ok) continue;
+                    Uri doc = DocumentsContract.buildDocumentUriUsingTree(tree, k.id);
+                    try (InputStream in = getContentResolver().openInputStream(doc)) {
+                        progressCopy(in, new File(outDir, safeName(low)), k.name);
+                    }
+                    count++;
+                }
+                if (Games.wolfMain(this) != null) result = "Wolfenstein 3D hazır (" + count + " dosya kopyalandı).";
+                else result = "VSWAP.WL6 (veya .WL1 / .SOD) bulunamadı. Oyunun dosyalarının olduğu klasörü seçmelisin.";
+            } catch (Exception e) {
+                result = "Kopyalama başarısız: " + e.getMessage();
+            }
+            final String r = result;
+            ui.post(() -> {
+                busy = false;
+                render();
+                setStatus(r);
+            });
+        }, "import-wolf").start();
     }
 }

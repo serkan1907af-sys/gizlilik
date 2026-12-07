@@ -17,6 +17,8 @@ final class Games {
     static final String KIND_QUAKE = "quake";
     static final String KIND_HERETIC = "heretic";
     static final String KIND_HEXEN = "hexen";
+    static final String KIND_QUAKE2 = "quake2";
+    static final String KIND_WOLF = "wolf";
 
     /** WAD dosya adindan oyun turunu bulur (Heretic / Hexen / Doom). */
     static String kindForWad(String fileName) {
@@ -44,6 +46,35 @@ final class Games {
         return new File(quakeId1(c), "pak0.pak");
     }
 
+    static File quake2Dir(Context c) {
+        return new File(c.getFilesDir(), "games/quake2/baseq2");
+    }
+
+    static File quake2Pak0(Context c) {
+        return new File(quake2Dir(c), "pak0.pak");
+    }
+
+    static boolean quake2Installed(Context c) {
+        return quake2Pak0(c).isFile();
+    }
+
+    static File wolfDir(Context c) {
+        return new File(c.getFilesDir(), "games/wolf");
+    }
+
+    /** Wolfenstein 3D veri dosyalarinin uzantilari (tam surum, Spear of Destiny, shareware). */
+    static final String[] WOLF_EXT = {"wl6", "sod", "sdm", "wl1", "n3d"};
+
+    /** Oyunu acan dosya: VSWAP.* (motor, ayni klasordeki diger dosyalari uzantisindan bulur). Yoksa null. */
+    static File wolfMain(Context c) {
+        File[] fs = wolfDir(c).listFiles();
+        if (fs == null) return null;
+        for (String ext : WOLF_EXT)
+            for (File f : fs)
+                if (f.getName().equalsIgnoreCase("vswap." + ext)) return f;
+        return null;
+    }
+
     static File systemDir(Context c) {
         return new File(c.getFilesDir(), "system");
     }
@@ -53,7 +84,13 @@ final class Games {
     }
 
     static String corePath(Context c, String kind) {
-        String name = KIND_QUAKE.equals(kind) ? "libtyrquake_libretro.so" : "libprboom_libretro.so";
+        String name;
+        switch (kind) {
+            case KIND_QUAKE: name = "libtyrquake_libretro.so"; break;
+            case KIND_QUAKE2: name = "libvitaquake2_libretro.so"; break;
+            case KIND_WOLF: name = "libecwolf_libretro.so"; break;
+            default: name = "libprboom_libretro.so";
+        }
         return c.getApplicationInfo().nativeLibraryDir + "/" + name;
     }
 
@@ -67,6 +104,7 @@ final class Games {
         new File(systemDir(c), "prboom").mkdirs();
         saveDir(c).mkdirs();
         doomDir(c).mkdirs();
+        wolfDir(c).mkdirs();
 
         AssetManager am = c.getAssets();
         copyAssetIfMissing(am, "prboom.wad", new File(systemDir(c), "prboom.wad"));

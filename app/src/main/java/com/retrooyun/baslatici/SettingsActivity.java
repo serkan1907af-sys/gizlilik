@@ -195,7 +195,7 @@ public class SettingsActivity extends Activity {
         LinearLayout t = card("Dokunmatik kontroller");
         for (String k : Actions.ALL_KINDS) {
             if (Actions.quake(k))
-                choiceRow(t, "Quake düzeni",
+                choiceRow(t, Actions.kindName(k) + " düzeni",
                         new String[]{"Tek çubuk: ileri/geri + dön", "İki çubuk: sol yürü, sağ etrafa bak"},
                         new String[]{"single", "twin"}, "scheme." + k, "twin");
             else

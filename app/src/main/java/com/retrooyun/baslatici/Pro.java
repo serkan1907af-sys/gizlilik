@@ -149,7 +149,7 @@ final class Pro {
         new AlertDialog.Builder(a)
                 .setTitle("Retro Oyun Pro")
                 .setMessage(what + " Pro sürümde.\n\nPro ile açılanlar:\n"
-                        + "• Quake 1\n• Heretic ve Hexen\n• Kumanda, klavye ve mouse\n"
+                        + "• Quake 1 ve Quake 2\n• Wolfenstein 3D\n• Heretic ve Hexen\n• Kumanda, klavye ve mouse\n"
                         + "• Tuş düzeni düzenleyicisi\n• Jiroskopla nişan alma\n\n"
                         + "Bir kez alırsın, hep senin olur.")
                 .setPositiveButton(p != null ? "Pro'ya geç (" + p + ")" : "Pro'ya geç", (d, w) -> buy(a))

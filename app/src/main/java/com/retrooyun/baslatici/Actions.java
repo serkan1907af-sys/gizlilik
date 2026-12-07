@@ -9,10 +9,25 @@ final class Actions {
             LEFT = 1 << 6, RIGHT = 1 << 7, A = 1 << 8, X = 1 << 9, L = 1 << 10, R = 1 << 11,
             L2 = 1 << 12, R2 = 1 << 13;
 
-    static final String[] ALL_KINDS = {Games.KIND_DOOM, Games.KIND_HERETIC, Games.KIND_HEXEN, Games.KIND_QUAKE};
+    static final String[] ALL_KINDS = {Games.KIND_DOOM, Games.KIND_HERETIC, Games.KIND_HEXEN, Games.KIND_QUAKE,
+            Games.KIND_QUAKE2, Games.KIND_WOLF};
 
+    /** Quake ailesi (Quake 1 ve Quake 2): ayni ekran duzeni ve menu kullanimi. */
     static boolean quake(String kind) {
-        return Games.KIND_QUAKE.equals(kind);
+        return Games.KIND_QUAKE.equals(kind) || Games.KIND_QUAKE2.equals(kind);
+    }
+
+    static boolean quake2(String kind) {
+        return Games.KIND_QUAKE2.equals(kind);
+    }
+
+    static boolean wolf(String kind) {
+        return Games.KIND_WOLF.equals(kind);
+    }
+
+    /** Oyunun kendi menusu TAMAM (A) / GERI (B) ve yon dugmeleriyle gezilenler. */
+    static boolean padMenu(String kind) {
+        return quake(kind) || wolf(kind);
     }
 
     static boolean heretic(String kind) {
@@ -28,6 +43,8 @@ final class Actions {
             case Games.KIND_HERETIC: return "Heretic";
             case Games.KIND_HEXEN: return "Hexen";
             case Games.KIND_QUAKE: return "Quake";
+            case Games.KIND_QUAKE2: return "Quake 2";
+            case Games.KIND_WOLF: return "Wolfenstein 3D";
             default: return "Doom";
         }
     }
@@ -35,6 +52,7 @@ final class Actions {
     /** Sayi tuslariyla secilebilen silah sayisi. */
     static int weaponCount(String kind) {
         if (quake(kind)) return 8;
+        if (wolf(kind)) return 4;
         if (hexen(kind)) return 4;
         return 7;
     }
@@ -74,6 +92,20 @@ final class Actions {
     /** Islevin RetroPad maskesi. Yan yurume cubuk ekseniyle, bazi islevler klavye tusuyla yapilir: 0 doner. */
     static int mask(String kind, String act) {
         if (act == null) return 0;
+        if (wolf(kind)) { // ECWolf RetroPad: A ates / menude sec, B kullan / menude geri
+            switch (act) {
+                case "fire": return A;
+                case "use": return B;
+                case "run": return X;
+                case "next": return R2;
+                case "prev": return L2;
+                case "sl": return 0;
+                case "sr": return 0;
+                case "map": return SELECT;
+                case "menu": return START;
+                default: return 0;
+            }
+        }
         switch (act) {
             case "fire": return R2;
             case "map": return SELECT;
@@ -83,8 +115,8 @@ final class Actions {
         if (quake(kind)) {
             switch (act) {
                 case "use": return L2;
-                case "next": return R;
-                case "prev": return L;
+                case "next": return quake2(kind) ? Y : R;
+                case "prev": return quake2(kind) ? Y : L;
                 default: return 0;
             }
         }

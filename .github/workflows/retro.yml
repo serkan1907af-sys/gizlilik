@@ -27,6 +27,10 @@ jobs:
         run: |
           git clone --depth 1 https://github.com/libretro/libretro-prboom.git "$RUNNER_TEMP/prboom"
           git clone --depth 1 https://github.com/libretro/tyrquake.git "$RUNNER_TEMP/tyrquake"
+          git clone --depth 1 https://github.com/libretro/vitaquake2.git "$RUNNER_TEMP/vq2"
+          git clone --depth 1 https://github.com/libretro/ecwolf.git "$RUNNER_TEMP/ecwolf"
+          # Quake 2: uygulama oyunun menusu acik mi diye sorabilsin
+          printf '\nint retro_host_menu_open(void) { return cls.key_dest == key_menu; }\n' >> "$RUNNER_TEMP/vq2/client/menu.c"
           # Quake: QuakeC sanal makinesi "-0.0" degerini sifir saymiyor (OP_IF tamsayi bakiyor,
           # OP_NOT_F kesirli bakiyor) ve player_stand1 <-> player_run sonsuz donguye girip
           # "stack overflow" veriyor. Isaret bitini yok sayarak duzeltiyoruz (QuakeSpasm'daki gibi).
@@ -69,6 +73,16 @@ jobs:
           cp "$RUNNER_TEMP/tyrquake/libs/arm64-v8a/libretro.so" "$OUT/libtyrquake_libretro.so"
           echo "::endgroup::"
 
+          echo "::group::VitaQuake2 (Quake 2)"
+          "$NDK/ndk-build" -C "$RUNNER_TEMP/vq2/jni" $COMMON -j4
+          cp "$RUNNER_TEMP/vq2/libs/arm64-v8a/libretro.so" "$OUT/libvitaquake2_libretro.so"
+          echo "::endgroup::"
+
+          echo "::group::ECWolf (Wolfenstein 3D)"
+          "$NDK/ndk-build" -C "$RUNNER_TEMP/ecwolf/src/libretro/jni" $COMMON -j4
+          cp "$RUNNER_TEMP/ecwolf/src/libretro/libs/arm64-v8a/libretro.so" "$OUT/libecwolf_libretro.so"
+          echo "::endgroup::"
+
           # NOT: ndk-build, cikis klasorundeki kendi uretmedigi .so dosyalarini siler.
           # Bu yuzden ana program ayri klasore derlenir, sonra kopyalanir.
           echo "::group::Ana program (frontend)"
@@ -79,7 +93,7 @@ jobs:
           echo "::endgroup::"
 
           ls -la "$OUT"
-          for f in libretrohost.so libprboom_libretro.so libtyrquake_libretro.so; do
+          for f in libretrohost.so libprboom_libretro.so libtyrquake_libretro.so libvitaquake2_libretro.so libecwolf_libretro.so; do
             test -s "$OUT/$f" || { echo "EKSIK: $f"; exit 1; }
           done
 

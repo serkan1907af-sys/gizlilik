@@ -161,7 +161,7 @@ public class TouchOverlay extends View {
 
     public void setKind(String k) {
         kind = k;
-        menuOn = Actions.quake(k); // Quake menuyle acilir
+        menuOn = Actions.padMenu(k); // Quake / Wolfenstein menuyle acilir
         buildControls();
         invalidate();
     }
@@ -348,7 +348,7 @@ public class TouchOverlay extends View {
             c.mode = MODE_GAME;
             c.act = id.equals("kbd") ? ACT_OPEN_KBD : ACT_NONE;
             c.key = Actions.keyFor(kind, c.action);
-            if (Actions.quake(kind)) { // Quake menuleri yon dugmesiyle gezilir
+            if (Actions.padMenu(kind)) { // Quake / Wolfenstein menuleri yon dugmesiyle gezilir
                 if (id.equals("dp_up")) c.mask = Actions.UP;
                 else if (id.equals("dp_down")) c.mask = Actions.DOWN;
             }
@@ -492,21 +492,21 @@ public class TouchOverlay extends View {
                     }
                     break;
                 case "fire": // menude TAMAM: Quake'te A dugmesi (publish), digerlerinde Enter
-                    if (menuOn && !Actions.quake(kind)) Native.tapKey(13);
+                    if (menuOn && !Actions.padMenu(kind)) Native.tapKey(13);
                     break;
                 case "dp_up":
                 case "dp_down":
-                    if (menuOn && !Actions.quake(kind)) Native.tapKey(c.id.equals("dp_up") ? 273 : 274); // Doom menusu: ok tuslari
+                    if (menuOn && !Actions.padMenu(kind)) Native.tapKey(c.id.equals("dp_up") ? 273 : 274); // Doom menusu: ok tuslari
                     if (menuOn) postDelayed(dpHoldRun, 350);
                     break;
                 case "dp_left":
                 case "dp_right":
                     if (menuOn) { // menude deger azalt / arttir
-                        if (!Actions.quake(kind)) Native.tapKey(c.id.equals("dp_left") ? 276 : 275);
+                        if (!Actions.padMenu(kind)) Native.tapKey(c.id.equals("dp_left") ? 276 : 275);
                     } else leaveMenu();
                     break;
                 case "use": // menude GERI: Quake'te B dugmesi (publish), digerlerinde Backspace
-                    if (menuOn && !Actions.quake(kind)) Native.tapKey(8);
+                    if (menuOn && !Actions.padMenu(kind)) Native.tapKey(8);
                     leaveMenu();
                     break;
                 case "jump":
@@ -673,14 +673,14 @@ public class TouchOverlay extends View {
         for (Ctl c : controls) {
             if (!c.pressed) continue;
             if (c.id.equals("fire") && menuOn) {
-                if (Actions.quake(kind)) b |= Actions.A; // Quake menusunde sec
+                if (Actions.padMenu(kind)) b |= Actions.A; // Quake menusunde sec
                 continue;
             }
             if (c.id.equals("use") && menuOn) {
-                if (Actions.quake(kind)) b |= Actions.B; // Quake menusunde bir geri
+                if (Actions.padMenu(kind)) b |= Actions.B; // Quake menusunde bir geri
                 continue;
             }
-            if (menuOn && Actions.quake(kind)) { // Quake menusunde ◀ ▶ degeri azaltir / arttirir
+            if (menuOn && Actions.padMenu(kind)) { // Quake menusunde ◀ ▶ degeri azaltir / arttirir
                 if (c.id.equals("dp_left")) b |= Actions.LEFT;
                 else if (c.id.equals("dp_right")) b |= Actions.RIGHT;
             }
