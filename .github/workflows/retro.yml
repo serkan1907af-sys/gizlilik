@@ -50,6 +50,7 @@ jobs:
           curl -fsSL -o "$RUNNER_TEMP/freedoom.zip" https://github.com/freedoom/freedoom/releases/download/v0.13.0/freedoom-0.13.0.zip
           unzip -q "$RUNNER_TEMP/freedoom.zip" -d "$RUNNER_TEMP/freedoom"
           cp "$RUNNER_TEMP/freedoom/freedoom-0.13.0/freedoom1.wad" app/src/main/assets/freedoom1.wad
+          cp "$RUNNER_TEMP/freedoom/freedoom-0.13.0/freedoom2.wad" app/src/main/assets/freedoom2.wad
           cp "$RUNNER_TEMP/freedoom/freedoom-0.13.0/COPYING.txt" app/src/main/assets/FREEDOOM-COPYING.txt
           cp "$RUNNER_TEMP/prboom/prboom.wad" app/src/main/assets/prboom.wad
           ls -la app/src/main/assets
@@ -78,6 +79,16 @@ jobs:
           cp "$RUNNER_TEMP/vq2/libs/arm64-v8a/libretro.so" "$OUT/libvitaquake2_libretro.so"
           echo "::endgroup::"
 
+          # Quake 2 ek gorev paketlerinin oyun kodu motorun icine derlenir: her paket icin ayri motor.
+          # Ayri NDK_OUT / NDK_LIBS_OUT: ana Quake 2 derlemesinin nesneleriyle karismasin.
+          for pk in xatrix rogue; do
+            echo "::group::VitaQuake2 ($pk)"
+            "$NDK/ndk-build" -C "$RUNNER_TEMP/vq2/jni" $COMMON basegame=$pk \
+              NDK_OUT="$RUNNER_TEMP/vq2-obj-$pk" NDK_LIBS_OUT="$RUNNER_TEMP/vq2-libs-$pk" -j4
+            cp "$RUNNER_TEMP/vq2-libs-$pk/arm64-v8a/libretro.so" "$OUT/libvitaquake2_${pk}_libretro.so"
+            echo "::endgroup::"
+          done
+
           echo "::group::ECWolf (Wolfenstein 3D)"
           "$NDK/ndk-build" -C "$RUNNER_TEMP/ecwolf/src/libretro/jni" $COMMON -j4
           cp "$RUNNER_TEMP/ecwolf/src/libretro/libs/arm64-v8a/libretro.so" "$OUT/libecwolf_libretro.so"
@@ -93,7 +104,7 @@ jobs:
           echo "::endgroup::"
 
           ls -la "$OUT"
-          for f in libretrohost.so libprboom_libretro.so libtyrquake_libretro.so libvitaquake2_libretro.so libecwolf_libretro.so; do
+          for f in libretrohost.so libprboom_libretro.so libtyrquake_libretro.so libvitaquake2_libretro.so libvitaquake2_xatrix_libretro.so libvitaquake2_rogue_libretro.so libecwolf_libretro.so; do
             test -s "$OUT/$f" || { echo "EKSIK: $f"; exit 1; }
           done
 

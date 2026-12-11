@@ -379,8 +379,8 @@ public class GameActivity extends Activity implements SurfaceHolder.Callback {
         AudioTrack audio = null;
         boolean coreLoaded = false;
         try {
-            if (!Native.loadCore(Games.corePath(this, kind), Games.systemDir(this).getPath(),
-                    Games.saveDir(this).getPath())) {
+            if (!Native.loadCore(Games.corePath(this, kind, path), Games.systemDir(this).getPath(),
+                    Games.saveDir(this, kind).getPath())) {
                 fail("Motor yüklenemedi:\n" + Native.lastError());
                 return;
             }

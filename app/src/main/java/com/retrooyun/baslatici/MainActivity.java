@@ -31,7 +31,7 @@ import java.util.Locale;
 
 /** Ana ekran: oyun listesi, dosya ekleme. */
 public class MainActivity extends Activity {
-    private static final int REQ_WAD = 1, REQ_QUAKE = 2, REQ_QUAKE2 = 3, REQ_WOLF = 4;
+    private static final int REQ_WAD = 1, REQ_QUAKE = 2, REQ_QUAKE2 = 3, REQ_WOLF = 4, REQ_QPACK = 5, REQ_Q2PACK = 6;
     private static final int BG = 0xFF121214, CARD = 0xFF1E1E22, ACCENT = 0xFFE53935, TEXT = 0xFFEDEDED, DIM = 0xFF9A9AA2;
 
     private final Handler ui = new Handler(Looper.getMainLooper());
@@ -163,10 +163,12 @@ public class MainActivity extends Activity {
         if (wads != null) {
             Arrays.sort(wads);
             for (File f : wads) {
-                boolean bundled = f.getName().equals(Games.BUNDLED_WAD);
+                boolean bundled = Games.bundled(f.getName());
                 final String wadKind = Games.kindForWad(f.getName());
-                String label = "▶  " + f.getName() + "   (" + (f.length() / (1024 * 1024)) + " MB)"
-                        + (bundled ? "\nÜcretsiz Freedoom – hemen oyna"
+                String title = Games.wadTitle(f.getName());
+                String label = "▶  " + (title != null ? title : f.getName())
+                        + "   (" + (f.length() / (1024 * 1024)) + " MB)"
+                        + (bundled ? "\nÜcretsiz, uygulamayla birlikte – hemen oyna"
                         : wadKind.equals(Games.KIND_DOOM) ? "" : "\n" + Actions.kindName(wadKind));
                 boolean locked = !wadKind.equals(Games.KIND_DOOM) && !Pro.has(this);
                 if (locked) label += "   🔒 Pro";
@@ -189,7 +191,7 @@ public class MainActivity extends Activity {
             }
         }
         doom.addView(button("＋  Kendi WAD dosyanı ekle", false, v -> pickWad()));
-        TextView h1 = text("DOOM.WAD, DOOM2.WAD, HERETIC.WAD, HEXEN.WAD ve modları (WAD) eklenebilir. "
+        TextView h1 = text("DOOM.WAD, DOOM2.WAD, HERETIC.WAD, HEXEN.WAD, Chex Quest (CHEX.WAD) ve modlar (WAD) eklenebilir. "
                 + "Oyun dosyaları uygulamaya dahil değildir; kendi kopyanı sen eklersin. "
                 + "Eklenen dosyayı silmek için uzun bas.", 12.5f, DIM, false);
         h1.setPadding(0, dp(10), 0, 0);
@@ -204,12 +206,22 @@ public class MainActivity extends Activity {
         } else if (Games.quakeInstalled(this)) {
             quake.addView(button("▶  Quake 1'i oyna", true,
                     v -> play(Games.KIND_QUAKE, Games.quakePak0(this).getPath())));
+            for (String[] pk : Games.QUAKE_PACKS) {
+                final File pak = Games.quakePackPak0(this, pk[0]);
+                if (pak.isFile())
+                    quake.addView(button("▶  " + pk[1] + "\nQuake görev paketi", false,
+                            v -> play(Games.KIND_QUAKE, pak.getPath())));
+            }
             quake.addView(button("Dosyaları yeniden seç", false, v -> pickQuake()));
+            quake.addView(button("＋  Görev paketi ekle (hipnotic / rogue klasörü)", false,
+                    v -> pickPack(REQ_QPACK)));
         } else {
             quake.addView(button("＋  Quake klasörünü seç (id1)", true, v -> pickQuake()));
         }
         TextView h2 = text("Quake'in kendi dosyaları (içinde pak0.pak olan 'id1' klasörü) gerekir. "
-                + "Steam/GOG'daki kopyanı telefona atıp klasörü seçmen yeterli.", 12.5f, DIM, false);
+                + "Steam/GOG'daki kopyanı telefona atıp klasörü seçmen yeterli. "
+                + "Görev paketleri (Scourge of Armagon: 'hipnotic', Dissolution of Eternity: 'rogue') "
+                + "Quake'in tam sürümüyle çalışır.", 12.5f, DIM, false);
         h2.setPadding(0, dp(10), 0, 0);
         quake.addView(h2);
 
@@ -222,12 +234,21 @@ public class MainActivity extends Activity {
         } else if (Games.quake2Installed(this)) {
             quake2.addView(button("▶  Quake 2'yi oyna", true,
                     v -> play(Games.KIND_QUAKE2, Games.quake2Pak0(this).getPath())));
+            for (String[] pk : Games.QUAKE2_PACKS) {
+                final File pak = Games.quake2PackPak0(this, pk[0]);
+                if (pak.isFile())
+                    quake2.addView(button("▶  " + pk[1] + "\nQuake 2 görev paketi", false,
+                            v -> play(Games.KIND_QUAKE2, pak.getPath())));
+            }
             quake2.addView(button("Dosyaları yeniden seç", false, v -> pickQuake2()));
+            quake2.addView(button("＋  Görev paketi ekle (xatrix / rogue klasörü)", false,
+                    v -> pickPack(REQ_Q2PACK)));
         } else {
             quake2.addView(button("＋  Quake 2 klasörünü seç (baseq2)", true, v -> pickQuake2()));
         }
         TextView h3 = text("Quake 2'nin kendi dosyaları (içinde pak0.pak olan 'baseq2' klasörü) gerekir. "
-                + "Steam/GOG'daki kopyanı telefona atıp klasörü seçmen yeterli.", 12.5f, DIM, false);
+                + "Steam/GOG'daki kopyanı telefona atıp klasörü seçmen yeterli. "
+                + "Görev paketleri: The Reckoning ('xatrix'), Ground Zero ('rogue').", 12.5f, DIM, false);
         h3.setPadding(0, dp(10), 0, 0);
         quake2.addView(h3);
 
@@ -238,13 +259,18 @@ public class MainActivity extends Activity {
             wb.setAlpha(0.45f);
             wolf.addView(wb);
         } else if (Games.wolfMain(this) != null) {
-            wolf.addView(button("▶  Wolfenstein 3D'yi oyna", true,
-                    v -> play(Games.KIND_WOLF, Games.wolfMain(this).getPath())));
+            boolean first = true;
+            for (File vs : Games.wolfMains(this)) {
+                wolf.addView(button("▶  " + Games.wolfTitle(vs), first,
+                        v -> play(Games.KIND_WOLF, vs.getPath())));
+                first = false;
+            }
             wolf.addView(button("Dosyaları yeniden seç", false, v -> pickWolf()));
         } else {
             wolf.addView(button("＋  Wolfenstein 3D klasörünü seç", true, v -> pickWolf()));
         }
         TextView h4 = text("Oyunun kendi dosyaları gerekir (VSWAP.WL6, MAPHEAD.WL6 gibi; shareware sürüm WL1 de olur). "
+                + "Spear of Destiny (SOD) dosyaları da aynı klasöre eklenebilir. "
                 + "Steam/GOG'daki klasörü seçmen yeterli.", 12.5f, DIM, false);
         h4.setPadding(0, dp(10), 0, 0);
         wolf.addView(h4);
@@ -259,7 +285,8 @@ public class MainActivity extends Activity {
                 + "Quake: sol çubuk = yürü, sağ yarıda çubuk = etrafa bak.\n"
                 + "Ses tuşları varsayılan olarak ateş / kullan'dır; Ayarlar'dan değiştirebilirsin. "
                 + "Bluetooth kumanda bağlanınca ekran tuşları otomatik gizlenir.\n\n"
-                + "Freedoom (BSD lisanslı ücretsiz oyun) dahildir. Motorlar: PrBoom ve TyrQuake (GPL), libretro API.",
+                + "Freedoom: Phase 1 ve Phase 2 (BSD lisanslı ücretsiz oyunlar) dahildir. "
+                + "Motorlar: PrBoom, TyrQuake, vitaQuake II ve ECWolf (GPL), libretro API.",
                 12, DIM, false);
         foot.setPadding(0, dp(22), 0, 0);
         content.addView(foot);
@@ -283,7 +310,10 @@ public class MainActivity extends Activity {
                 + "DOOM / HERETIC / HEXEN\nOyunun .wad dosyasını (doom.wad, doom2.wad, heretic.wad, hexen.wad) telefona at, "
                 + "\"Kendi WAD dosyanı ekle\" ile seç.\n\n"
                 + "QUAKE\nTelefonda \"id1\" adlı bir klasör aç, içine oyunun pak0.pak (ve varsa pak1.pak) dosyasını koy. "
-                + "Sonra \"Quake klasörünü seç\" ile o klasörü göster.\n\n"
+                + "Sonra \"Quake klasörünü seç\" ile o klasörü göster. Görev paketleri için 'hipnotic' veya 'rogue' klasörünü seç.\n\n"
+                + "QUAKE 2\nOyunun 'baseq2' klasörünü seç. Görev paketleri: 'xatrix' (The Reckoning), 'rogue' (Ground Zero).\n\n"
+                + "WOLFENSTEIN 3D / SPEAR OF DESTINY\nVSWAP.WL6 (veya .SOD) dosyalarının olduğu klasörü seç.\n\n"
+                + "CHEX QUEST\nchex.wad dosyasını \"Kendi WAD dosyanı ekle\" ile seç.\n\n"
                 + "Oyunları satın alıp dosyalarını kendi bilgisayarından telefona aktarabilirsin. "
                 + "Aşağıdaki bağlantılar tarayıcında açılır; uygulama internete bağlanmaz.");
         box.addView(t);
@@ -331,6 +361,13 @@ public class MainActivity extends Activity {
         startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE), REQ_QUAKE2);
     }
 
+    private void pickPack(int req) {
+        setStatus(req == REQ_QPACK
+                ? "Görev paketinin klasörünü seç: 'hipnotic' veya 'rogue' (ya da bunları içeren Quake klasörü)."
+                : "Görev paketinin klasörünü seç: 'xatrix' veya 'rogue' (ya da bunları içeren Quake 2 klasörü).");
+        startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE), req);
+    }
+
     private void pickWolf() {
         if (busy) return;
         startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE), REQ_WOLF);
@@ -346,6 +383,8 @@ public class MainActivity extends Activity {
         else if (req == REQ_QUAKE) importQuake(uri);
         else if (req == REQ_QUAKE2) importQuake2(uri);
         else if (req == REQ_WOLF) importWolf(uri);
+        else if (req == REQ_QPACK) importPacks(uri, new File(getFilesDir(), "games/quake"), Games.QUAKE_PACKS);
+        else if (req == REQ_Q2PACK) importPacks(uri, new File(getFilesDir(), "games/quake2"), Games.QUAKE2_PACKS);
     }
 
     private String displayName(Uri uri) {
@@ -549,5 +588,51 @@ public class MainActivity extends Activity {
                 setStatus(r);
             });
         }, "import-wolf").start();
+    }
+
+    /** Secilen klasorde (ya da onun alt klasorlerinde) bilinen gorev paketlerini arar ve
+     *  .pak dosyalarini base/<paket>/ altina kopyalar. */
+    private void importPacks(Uri tree, File base, String[][] packs) {
+        busy = true;
+        setStatus("Görev paketi klasörü okunuyor…");
+        new Thread(() -> {
+            String result;
+            try {
+                String rootId = DocumentsContract.getTreeDocumentId(tree);
+                String rootName = rootId.substring(Math.max(rootId.lastIndexOf('/'), rootId.lastIndexOf(':')) + 1);
+                List<Child> top = listChildren(tree, rootId);
+                StringBuilder done = new StringBuilder();
+                for (String[] pk : packs) {
+                    String dirId = null;
+                    if (rootName.equalsIgnoreCase(pk[0])) dirId = rootId;
+                    else for (Child k : top) if (k.dir && k.name.equalsIgnoreCase(pk[0])) dirId = k.id;
+                    if (dirId == null) continue;
+                    File outDir = new File(base, pk[0]);
+                    outDir.mkdirs();
+                    boolean pak0 = false;
+                    for (Child k : listChildren(tree, dirId)) {
+                        String low = k.name.toLowerCase(Locale.ROOT);
+                        if (k.dir || !low.endsWith(".pak")) continue;
+                        Uri doc = DocumentsContract.buildDocumentUriUsingTree(tree, k.id);
+                        try (InputStream in = getContentResolver().openInputStream(doc)) {
+                            progressCopy(in, new File(outDir, safeName(low)), k.name);
+                        }
+                        if (low.equals("pak0.pak")) pak0 = true;
+                    }
+                    if (pak0) done.append(done.length() > 0 ? ", " : "").append(pk[1]);
+                }
+                if (done.length() > 0) result = done + " hazır.";
+                else result = "Görev paketi bulunamadı. İçinde pak0.pak olan '" + packs[0][0] + "' veya '"
+                        + packs[1][0] + "' klasörünü seçmelisin.";
+            } catch (Exception e) {
+                result = "Kopyalama başarısız: " + e.getMessage();
+            }
+            final String r = result;
+            ui.post(() -> {
+                busy = false;
+                render();
+                setStatus(r);
+            });
+        }, "import-packs").start();
     }
 }
