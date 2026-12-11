@@ -80,6 +80,35 @@ public class MainActivity extends Activity {
         }, "prepare").start();
     }
 
+    @Override
+    protected void onResume() {
+        super.onResume();
+        showCrashLog();
+    }
+
+    /** Oyun bir onceki sefer coktuyse motorun son hata mesajlarini goster. */
+    private void showCrashLog() {
+        File f = Games.crashLog(this);
+        if (!f.isFile()) return;
+        String txt = "";
+        try {
+            byte[] b = new byte[(int) Math.min(f.length(), 8192)];
+            try (InputStream in = new java.io.FileInputStream(f)) {
+                int n = in.read(b);
+                if (n > 0) txt = new String(b, 0, n, java.nio.charset.StandardCharsets.UTF_8).trim();
+            }
+        } catch (Exception ignored) {
+        }
+        f.delete();
+        if (txt.isEmpty()) return;
+        new android.app.AlertDialog.Builder(this)
+                .setTitle("Oyun beklenmedik şekilde kapandı")
+                .setMessage("Motorun son hata kayıtları:\n\n" + txt
+                        + "\n\nBu yazının ekran görüntüsünü alıp gönderirsen sorunu bulmak kolaylaşır.")
+                .setPositiveButton("Tamam", null)
+                .show();
+    }
+
     private int dp(float v) {
         return (int) (v * getResources().getDisplayMetrics().density + 0.5f);
     }

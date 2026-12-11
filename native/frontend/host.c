@@ -1,9 +1,13 @@
 #include <dlfcn.h>
+#include <fcntl.h>
+#include <signal.h>
 #include <stdarg.h>
 #include <stdbool.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+
+#include <unistd.h>
 
 #include "libretro.h"
 #include "host.h"
@@ -87,6 +91,96 @@ static void set_error(const char *fmt, ...)
 
 const char *host_last_error(void) { return g_error; }
 
+/* ---- son hata kaydi ----
+ * Motorlar ciddi hatada (Quake'in Sys_Error'u gibi) cogu zaman durmaz, sadece log yazar ve
+ * sonra coker. Uygulama kapandigi icin ekranda bir sey gorunmez. Bu yuzden oyun boyunca
+ * hata seviyesindeki loglari ve cokme sinyalini system/son_hata.txt dosyasina yaziyoruz.
+ * Oyun normal kapanirsa Java tarafi dosyayi siler; cokerse bir sonraki acilista gosterilir. */
+#define ERRLOG_MAX 8192
+static char g_errpath[1100];
+static int g_errfd = -1;
+static long g_errlen = 0;
+
+static void errlog_write(const char *s, size_t n)
+{
+    if (g_errfd < 0 || g_errlen + (long)n > ERRLOG_MAX) return;
+    ssize_t w = write(g_errfd, s, n);
+    if (w > 0) g_errlen += w;
+}
+
+static const int k_sigs[] = { SIGSEGV, SIGBUS, SIGABRT, SIGFPE, SIGILL };
+#define NSIGS ((int)(sizeof(k_sigs) / sizeof(k_sigs[0])))
+static struct sigaction g_oldsa[NSIGS];
+static int g_sig_installed = 0;
+
+static void crash_handler(int sig, siginfo_t *info, void *uc)
+{
+    (void)info; (void)uc;
+    /* yalnizca async-signal-safe cagrilar */
+    char msg[64];
+    const char *pre = "\nMotor coktu (sinyal ";
+    size_t n = 0;
+    while (pre[n] && n < sizeof(msg) - 8) { msg[n] = pre[n]; n++; }
+    if (sig >= 10) msg[n++] = (char)('0' + sig / 10);
+    msg[n++] = (char)('0' + sig % 10);
+    msg[n++] = ')';
+    msg[n++] = '\n';
+    if (g_errfd >= 0) { ssize_t w = write(g_errfd, msg, n); (void)w; }
+    /* eski isleyiciyi geri koy ve donus yap: ayni hata tekrar olusur ve sistem
+     * (Android cokme raporu) onu normal sekilde isler */
+    for (int i = 0; i < NSIGS; i++)
+        if (k_sigs[i] == sig) sigaction(sig, &g_oldsa[i], NULL);
+    if (sig == SIGABRT || sig == SIGFPE) raise(sig);
+}
+
+static void errlog_open(void)
+{
+    snprintf(g_errpath, sizeof(g_errpath), "%s/son_hata.txt", g_system_dir);
+    if (g_errfd >= 0) close(g_errfd);
+    g_errfd = open(g_errpath, O_WRONLY | O_CREAT | O_TRUNC | O_APPEND, 0600);
+    g_errlen = 0;
+    if (!g_sig_installed) {
+        struct sigaction sa;
+        memset(&sa, 0, sizeof(sa));
+        sa.sa_sigaction = crash_handler;
+        sa.sa_flags = SA_SIGINFO;
+        sigemptyset(&sa.sa_mask);
+        for (int i = 0; i < NSIGS; i++) sigaction(k_sigs[i], &sa, &g_oldsa[i]);
+        g_sig_installed = 1;
+    }
+}
+
+static void errlog_close(void)
+{
+    if (g_sig_installed) {
+        for (int i = 0; i < NSIGS; i++) sigaction(k_sigs[i], &g_oldsa[i], NULL);
+        g_sig_installed = 0;
+    }
+    if (g_errfd >= 0) { close(g_errfd); g_errfd = -1; }
+}
+
+/* Telefonun kullanilabilir bellegi (MemAvailable). Motor buna gore daha buyuk bellek ayirir. */
+static uint64_t mem_available(uint64_t *total)
+{
+    uint64_t avail = 0, tot = 0;
+    FILE *f = fopen("/proc/meminfo", "r");
+    if (f) {
+        char line[128];
+        unsigned long long v;
+        while (fgets(line, sizeof(line), f)) {
+            if (sscanf(line, "MemTotal: %llu kB", &v) == 1) tot = (uint64_t)v * 1024;
+            else if (sscanf(line, "MemAvailable: %llu kB", &v) == 1) avail = (uint64_t)v * 1024;
+        }
+        fclose(f);
+    }
+    if (!avail) {
+        long pages = sysconf(_SC_AVPHYS_PAGES), psz = sysconf(_SC_PAGESIZE);
+        if (pages > 0 && psz > 0) avail = (uint64_t)pages * (uint64_t)psz;
+    }
+    if (total) *total = tot;
+    return avail;
+}
+
 /* ---- callbacks ---- */
 static void RETRO_CALLCONV log_cb(enum retro_log_level level, const char *fmt, ...)
 {
@@ -98,6 +192,10 @@ static void RETRO_CALLCONV log_cb(enum retro_log_level level, const char *fmt, .
     size_t n = strlen(buf);
     while (n && (buf[n - 1] == '\n' || buf[n - 1] == '\r')) buf[--n] = 0;
     HLOG("core[%d]: %s", (int)level, buf);
+    if (level >= RETRO_LOG_ERROR && n) {
+        errlog_write(buf, n);
+        errlog_write("\n", 1);
+    }
 }
 
 static bool RETRO_CALLCONV env_cb(unsigned cmd, void *data)
@@ -106,6 +204,14 @@ static bool RETRO_CALLCONV env_cb(unsigned cmd, void *data)
     case CMD(RETRO_ENVIRONMENT_SHUTDOWN):
         g_shutdown = 1;
         return true;
+    case CMD(RETRO_ENVIRONMENT_GET_MEMORY_STATUS):
+        if (data) {
+            struct retro_memory_status *ms = (struct retro_memory_status *)data;
+            ms->free = mem_available(&ms->total);
+            HLOG("memory status: %llu MB free", (unsigned long long)(ms->free >> 20));
+            return ms->free != 0;
+        }
+        return false;
     case CMD(RETRO_ENVIRONMENT_SET_KEYBOARD_CALLBACK):
         if (data) g_kbcb = ((struct retro_keyboard_callback *)data)->callback;
         return true;
@@ -368,6 +474,7 @@ int host_load_core(const char *core_path, const char *system_dir, const char *sa
 int host_load_game(const char *game_path, unsigned controller_device)
 {
     if (!g_loaded_core) { set_error("core not loaded"); return 0; }
+    errlog_open();
 
     struct retro_system_info si;
     memset(&si, 0, sizeof(si));
@@ -483,6 +590,7 @@ void host_unload(void)
     if (g_loaded_game) core.retro_unload_game();
     if (g_loaded_core) core.retro_deinit();
     if (core.handle) dlclose(core.handle);
+    errlog_close();
     memset(&core, 0, sizeof(core));
     g_loaded_game = g_loaded_core = 0;
     free(g_game_data);

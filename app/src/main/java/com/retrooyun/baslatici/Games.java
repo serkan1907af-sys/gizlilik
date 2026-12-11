@@ -126,6 +126,11 @@ final class Games {
         return new File(c.getFilesDir(), "system");
     }
 
+    /** Motorun son oyunda yazdigi hata kaydi (native host yazar, normal cikista silinir). */
+    static File crashLog(Context c) {
+        return new File(systemDir(c), "son_hata.txt");
+    }
+
     static File saveDir(Context c) {
         return new File(c.getFilesDir(), "saves");
     }

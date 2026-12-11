@@ -275,6 +275,7 @@ public class GameActivity extends Activity implements SurfaceHolder.Callback {
     private void quit() {
         running = false;
         paused = false;
+        Games.crashLog(this).delete(); // normal cikis: hata kaydi gosterilmesin
         finish();
         new Thread(() -> {
             try {
@@ -290,6 +291,7 @@ public class GameActivity extends Activity implements SurfaceHolder.Callback {
         running = false;
         super.onDestroy();
         if (isFinishing()) {
+            Games.crashLog(this).delete(); // normal cikis: hata kaydi gosterilmesin
             // Motoru beklemeden islemi kapat (motor kapanirken takilabiliyor).
             if (loop != null) {
                 try {
