@@ -37,6 +37,7 @@ final class Pro {
     private static final Handler ui = new Handler(Looper.getMainLooper());
 
     static boolean has(Context c) {
+        if (BuildConfig.PRO_ACIK) return true; // kisisel deneme APK'si
         return Settings.load(c).getb(KEY, false);
     }
 

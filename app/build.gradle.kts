@@ -13,7 +13,11 @@ android {
         versionCode = 7
         versionName = "0.11"
         ndk { abiFilters += listOf("arm64-v8a") }
+        // Kisisel deneme APK'si icin: -PproAcik=true ile derlenirse Pro satin almadan acik olur.
+        // Play'e giden AAB hicbir zaman bununla derlenmez.
+        buildConfigField("boolean", "PRO_ACIK", (project.findProperty("proAcik") ?: "false").toString())
     }
+    buildFeatures { buildConfig = true }
 
     // Oyun motorlari (.so) uygulama klasorune acilip dlopen ile yuklendigi icin eski paketleme sart.
     packaging {

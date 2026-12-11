@@ -129,14 +129,19 @@ jobs:
           name: RetroOyun-apk
           path: app/build/outputs/apk/release/app-release.apk
 
-      - name: APK'yi retro-apk dalina koy
+      - name: Kisisel APK (Pro acik, sadece gelistiricinin kendi telefonu icin)
         run: |
           mkdir /tmp/cikti && cp app/build/outputs/apk/release/app-release.apk /tmp/cikti/RetroOyun.apk
           cp app/build/outputs/bundle/release/app-release.aab /tmp/cikti/RetroOyun.aab
+          gradle assembleRelease -PproAcik=true --no-daemon --stacktrace
+          cp app/build/outputs/apk/release/app-release.apk /tmp/cikti/RetroOyun-kisisel.apk
+
+      - name: APK'yi retro-apk dalina koy
+        run: |
           cd /tmp/cikti
           git init -q -b retro-apk
           git config user.name "github-actions"
           git config user.email "github-actions@users.noreply.github.com"
-          git add RetroOyun.apk RetroOyun.aab
+          git add RetroOyun.apk RetroOyun.aab RetroOyun-kisisel.apk
           git commit -qm "APK ${{ github.sha }}"
           for i in 1 2 3 4 5; do git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" retro-apk && break; sleep 20; done
