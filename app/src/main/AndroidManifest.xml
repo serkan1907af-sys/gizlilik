@@ -16,7 +16,7 @@
         <!-- AdMob UYGULAMA kimliği: şimdilik Google'ın TEST kimliği. Yayından önce kendi kimliğinle değiştir. -->
         <meta-data
             android:name="com.google.android.gms.ads.APPLICATION_ID"
-            android:value="ca-app-pub-3940256099942544~3347511713" />
+            android:value="ca-app-pub-7686923702203972~1931906916" />
 
         <activity
             android:name=".MenuActivity"

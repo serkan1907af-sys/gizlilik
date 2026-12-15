@@ -19,12 +19,12 @@ import com.google.android.gms.ads.rewarded.RewardedAdLoadCallback;
  * Reklamlar: oyun sonunda geçiş reklamı, ipucu/geri alma hakkı için ödüllü reklam.
  * Pro kullanıcıya reklam gösterilmez.
  *
- * DİKKAT: Aşağıdaki kimlikler Google'ın TEST kimlikleridir. Yayına çıkmadan önce
+ * Kimlikler: AdMob deugsfidr hesabındaki Tavla uygulamasının gerçek reklam birimleri.
  * AdMob panelindeki kendi reklam birimi kimliklerinle değiştir (ve AndroidManifest'teki uygulama kimliğini de).
  */
 public final class AdManager {
-    private static final String INTERSTITIAL_ID = "ca-app-pub-3940256099942544/1033173712";
-    private static final String REWARDED_ID = "ca-app-pub-3940256099942544/5224354917";
+    private static final String INTERSTITIAL_ID = "ca-app-pub-7686923702203972/3463325481";
+    private static final String REWARDED_ID = "ca-app-pub-7686923702203972/5180886785";
 
     private static Context app;
     private static InterstitialAd interstitial;
