@@ -10,11 +10,16 @@ android {
         applicationId = "com.retrooyun.baslatici"
         minSdk = 24
         targetSdk = 36
-        versionCode = 7
-        versionName = "0.11"
+        versionCode = 8
+        versionName = "0.12"
         ndk { abiFilters += listOf("arm64-v8a") }
         // Kisisel deneme APK'si icin: -PproAcik=true ile derlenirse Pro satin almadan acik olur.
         // Play'e giden AAB hicbir zaman bununla derlenmez.
+        // AdMob (deugsfidr hesabi, Retro Oyun). -PreklamTest=true ile Google test kimlikleri kullanilir.
+        val reklamTest = (project.findProperty("reklamTest") ?: "false").toString() == "true"
+        manifestPlaceholders["admobUygulama"] = if (reklamTest) "ca-app-pub-3940256099942544~3347511713" else "ca-app-pub-7686923702203972~7807050127"
+        buildConfigField("String", "REKLAM_BANNER", if (reklamTest) "\"ca-app-pub-3940256099942544/9214589741\"" else "\"ca-app-pub-7686923702203972/1220305520\"")
+        buildConfigField("String", "REKLAM_ODULLU", if (reklamTest) "\"ca-app-pub-3940256099942544/5224354917\"" else "\"ca-app-pub-7686923702203972/9470476420\"")
         buildConfigField("boolean", "PRO_ACIK", (project.findProperty("proAcik") ?: "false").toString())
     }
     buildFeatures { buildConfig = true }
@@ -56,4 +61,6 @@ android {
 
 dependencies {
     implementation("com.android.billingclient:billing:8.0.0")
+    implementation("com.google.android.gms:play-services-ads:23.6.0")
+    implementation("com.google.android.ump:user-messaging-platform:3.1.0")
 }

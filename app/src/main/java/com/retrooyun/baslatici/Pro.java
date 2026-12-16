@@ -36,9 +36,37 @@ final class Pro {
     private static Runnable onChange;
     private static final Handler ui = new Handler(Looper.getMainLooper());
 
-    static boolean has(Context c) {
+    private static final String TRIAL_KEY = "pro.trial_until";
+    private static final int TRIAL_MINUTES = 30;
+
+    /** Pro gercekten satin alindi mi (deneme suresi sayilmaz). */
+    static boolean owned(Context c) {
         if (BuildConfig.PRO_ACIK) return true; // kisisel deneme APK'si
         return Settings.load(c).getb(KEY, false);
+    }
+
+    /** Pro aktif mi: satin alinmis VEYA reklam izleyerek acilan deneme suresi icinde. */
+    static boolean has(Context c) {
+        return owned(c) || trialMillisLeft(c) > 0;
+    }
+
+    static long trialMillisLeft(Context c) {
+        try {
+            long until = Long.parseLong(Settings.load(c).gets(TRIAL_KEY, "0"));
+            return Math.max(0, until - System.currentTimeMillis());
+        } catch (Exception e) {
+            return 0;
+        }
+    }
+
+    /** Odullu reklam izlenince cagrilir: Pro ozellikleri 30 dakika acilir (sureler birikir). */
+    static void startTrial(Context c) {
+        Settings s = Settings.load(c);
+        long now = System.currentTimeMillis();
+        long base = now + trialMillisLeft(c);
+        s.sets(TRIAL_KEY, String.valueOf(base + TRIAL_MINUTES * 60_000L));
+        s.save();
+        if (onChange != null) ui.post(onChange);
     }
 
     private static void setOwned(Context c, boolean v) {
@@ -152,13 +180,18 @@ final class Pro {
                 .setMessage(what + " Pro sürümde.\n\nPro ile açılanlar:\n"
                         + "• Quake 1 ve Quake 2\n• Wolfenstein 3D\n• Heretic ve Hexen\n• Kumanda, klavye ve mouse\n"
                         + "• Tuş düzeni düzenleyicisi\n• Jiroskopla nişan alma\n\n"
-                        + "Bir kez alırsın, hep senin olur.")
+                        + "Bir kez alırsın, hep senin olur. Almadan önce bir reklam izleyip "
+                        + TRIAL_MINUTES + " dakika deneyebilirsin.")
                 .setPositiveButton(p != null ? "Pro'ya geç (" + p + ")" : "Pro'ya geç", (d, w) -> buy(a))
-                .setNeutralButton("Satın alımı geri yükle", (d, w) -> {
+                .setNeutralButton("Reklam izle, " + TRIAL_MINUTES + " dk dene", (d, w) ->
+                        Ads.watchForTrial(a, () -> {
+                            startTrial(a);
+                            Toast.makeText(a, "Pro " + TRIAL_MINUTES + " dakika açıldı. İyi eğlenceler!", Toast.LENGTH_LONG).show();
+                        }))
+                .setNegativeButton("Satın alımı geri yükle", (d, w) -> {
                     init(a, onChange);
                     Toast.makeText(a, "Satın alımlar kontrol ediliyor…", Toast.LENGTH_SHORT).show();
                 })
-                .setNegativeButton("Vazgeç", null)
                 .show();
         return false;
     }

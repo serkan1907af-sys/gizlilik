@@ -37,6 +37,7 @@ public class MainActivity extends Activity {
     private final Handler ui = new Handler(Looper.getMainLooper());
     private LinearLayout content;
     private TextView status;
+    private LinearLayout bannerBox;
     private boolean busy = false;
     private boolean ready = false;
 
@@ -50,14 +51,27 @@ public class MainActivity extends Activity {
         content.setOrientation(LinearLayout.VERTICAL);
         content.setPadding(dp(18), dp(40), dp(18), dp(28));
         sv.addView(content, new ScrollView.LayoutParams(-1, -2));
-        sv.setFitsSystemWindows(true); // Android 16 (API 36): ekran kenardan kenara; durum cubugunun altina girmesin
-        setContentView(sv);
+        // Altta reklam seridi icin: kaydirilan menu + sabit banner kutusu.
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setBackgroundColor(BG);
+        root.setFitsSystemWindows(true); // Android 16 (API 36): ekran kenardan kenara; durum cubugunun altina girmesin
+        root.addView(sv, new LinearLayout.LayoutParams(-1, 0, 1f));
+        bannerBox = new LinearLayout(this);
+        bannerBox.setGravity(android.view.Gravity.CENTER);
+        bannerBox.setVisibility(View.GONE);
+        root.addView(bannerBox, new LinearLayout.LayoutParams(-1, -2));
+        setContentView(root);
 
         status = new TextView(this);
         status.setTextColor(DIM);
         status.setTextSize(14);
         render();
-        Pro.init(this, this::render);
+        Pro.init(this, () -> {
+            render();
+            updateBanner();
+        });
+        Ads.start(this, this::updateBanner);
 
         // Ilk acilista motor verisi ve gomulu Freedoom hazirlanir.
         busy = true;
@@ -83,7 +97,15 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        updateBanner();
         showCrashLog();
+    }
+
+    /** Pro (satin alinmis ya da deneme) degilse alttaki banner gorunur. */
+    private void updateBanner() {
+        if (bannerBox == null) return;
+        if (Pro.has(this)) Ads.hideBanner(bannerBox);
+        else Ads.showBanner(this, bannerBox);
     }
 
     /** Oyun bir onceki sefer coktuyse motorun son hata mesajlarini goster. */
@@ -180,7 +202,9 @@ public class MainActivity extends Activity {
 
         content.addView(button("?  Oyun dosyalarını nereden alırım?", false, v -> showFilesHelp()));
         if (Pro.has(this)) {
-            content.addView(text("★  Retro Oyun Pro etkin", 14, ACCENT, true));
+            long left = Pro.trialMillisLeft(this);
+            content.addView(text(Pro.owned(this) ? "★  Retro Oyun Pro etkin"
+                    : "⏱  Pro denemesi: " + Math.max(1, left / 60000) + " dk kaldı", 14, ACCENT, true));
         } else {
             content.addView(button("★  Pro'ya geç: Quake, Heretic/Hexen, kumanda ve daha fazlası", true,
                     v -> Pro.check(this, "Bu özellikler")));
