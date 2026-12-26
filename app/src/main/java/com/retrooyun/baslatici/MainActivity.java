@@ -72,6 +72,7 @@ public class MainActivity extends Activity {
             updateBanner();
         });
         Ads.start(this, this::updateBanner);
+        AppOpenAds.begin(this);
 
         // Ilk acilista motor verisi ve gomulu Freedoom hazirlanir.
         busy = true;
@@ -92,6 +93,18 @@ public class MainActivity extends Activity {
                 });
             }
         }, "prepare").start();
+    }
+
+    @Override
+    protected void onStart() {
+        super.onStart();
+        AppOpenAds.started(this);
+    }
+
+    @Override
+    protected void onStop() {
+        super.onStop();
+        AppOpenAds.stopped();
     }
 
     @Override

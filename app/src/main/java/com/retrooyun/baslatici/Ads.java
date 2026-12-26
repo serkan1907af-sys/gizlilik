@@ -126,6 +126,7 @@ final class Ads {
                 loadRewarded(a);
             }
         });
+        AppOpenAds.fullScreenShown();
         ad.show(a, item -> earned[0] = true);
     }
 }

@@ -10,8 +10,8 @@ android {
         applicationId = "com.retrooyun.baslatici"
         minSdk = 24
         targetSdk = 36
-        versionCode = 8
-        versionName = "0.12"
+        versionCode = 9
+        versionName = "0.13"
         ndk { abiFilters += listOf("arm64-v8a") }
         // Kisisel deneme APK'si icin: -PproAcik=true ile derlenirse Pro satin almadan acik olur.
         // Play'e giden AAB hicbir zaman bununla derlenmez.
@@ -20,6 +20,7 @@ android {
         manifestPlaceholders["admobUygulama"] = if (reklamTest) "ca-app-pub-3940256099942544~3347511713" else "ca-app-pub-7686923702203972~7807050127"
         buildConfigField("String", "REKLAM_BANNER", if (reklamTest) "\"ca-app-pub-3940256099942544/9214589741\"" else "\"ca-app-pub-7686923702203972/1220305520\"")
         buildConfigField("String", "REKLAM_ODULLU", if (reklamTest) "\"ca-app-pub-3940256099942544/5224354917\"" else "\"ca-app-pub-7686923702203972/9470476420\"")
+        buildConfigField("String", "REKLAM_ACILIS", if (reklamTest) "\"ca-app-pub-3940256099942544/9257395921\"" else "\"ca-app-pub-7686923702203972/9786279964\"")
         buildConfigField("boolean", "PRO_ACIK", (project.findProperty("proAcik") ?: "false").toString())
     }
     buildFeatures { buildConfig = true }
