@@ -10,8 +10,8 @@ android {
         applicationId = "com.tavlaoyunu.klasik"
         minSdk = 24
         targetSdk = 36
-        versionCode = 4
-        versionName = "1.0.3"
+        versionCode = 5
+        versionName = "1.0.4"
     }
 
     // İmza anahtarı depoya KONMAZ (depo herkese açık). Derleme sırasında ortam değişkenlerinden okunur:

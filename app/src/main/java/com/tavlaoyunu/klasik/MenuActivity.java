@@ -23,6 +23,7 @@ public class MenuActivity extends Activity {
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
+        AppOpenAds.begin(this);
         root = UiKit.vertical(this);
         root.setBackgroundColor(UiKit.BG);
         ScrollView sv = new ScrollView(this);
@@ -30,6 +31,18 @@ public class MenuActivity extends Activity {
         sv.addView(root);
         setContentView(sv);
         UiKit.applyInsets(sv, 16);
+    }
+
+    @Override
+    protected void onStart() {
+        super.onStart();
+        AppOpenAds.started(this);
+    }
+
+    @Override
+    protected void onStop() {
+        super.onStop();
+        AppOpenAds.stopped();
     }
 
     @Override

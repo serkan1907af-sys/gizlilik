@@ -98,6 +98,7 @@ public final class AdManager {
                 after.run();
             }
         });
+        AppOpenAds.fullScreenShown();
         ad.show(a);
     }
 
@@ -127,6 +128,7 @@ public final class AdManager {
                 loadRewarded();
             }
         });
+        AppOpenAds.fullScreenShown();
         ad.show(a, new OnUserEarnedRewardListener() {
             @Override
             public void onUserEarnedReward(RewardItem rewardItem) {
